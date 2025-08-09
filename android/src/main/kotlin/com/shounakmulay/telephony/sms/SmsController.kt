@@ -175,11 +175,30 @@ class SmsController(private val context: Context) {
         }
     }
 
-    // STATUS
-    fun isSmsCapable(): Boolean {
-        val telephonyManager = getTelephonyManager()
-        return telephonyManager.isSmsCapable
+      // UPDATE MESSAGE STATUS
+  fun updateMessageStatus(messageId: Int, newStatus: Int): Boolean {
+    try {
+      val contentValues = android.content.ContentValues().apply {
+        put(com.shounakmulay.telephony.utils.Constants.STATUS, newStatus.toString())
+      }
+      
+      val uri = android.provider.Telephony.Sms.Inbox.CONTENT_URI
+      val selection = "${android.provider.Telephony.Sms._ID} = ?"
+      val selectionArgs = arrayOf(messageId.toString())
+      
+      val updatedRows = context.contentResolver.update(uri, contentValues, selection, selectionArgs)
+      return updatedRows > 0
+    } catch (e: Exception) {
+      e.printStackTrace()
+      return false
     }
+  }
+
+  // STATUS
+  fun isSmsCapable(): Boolean {
+    val telephonyManager = getTelephonyManager()
+    return telephonyManager.isSmsCapable
+  }
 
     fun getCellularDataState(): Int {
         return getTelephonyManager().dataState

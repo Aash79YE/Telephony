@@ -28,6 +28,7 @@ enum class SmsAction(private val methodName: String) {
   GET_SERVICE_STATE("getServiceState"),
   GET_SIGNAL_STRENGTH("getSignalStrength"),
   IS_NETWORK_ROAMING("isNetworkRoaming"),
+  UPDATE_MESSAGE_STATUS("updateMessageStatus"),
   REQUEST_SMS_PERMISSIONS("requestSmsPermissions"),
   REQUEST_PHONE_PERMISSIONS("requestPhonePermissions"),
   REQUEST_PHONE_AND_SMS_PERMISSIONS("requestPhoneAndSmsPermissions"),
@@ -72,10 +73,12 @@ enum class SmsAction(private val methodName: String) {
       GET_SIM_STATE,
       GET_SERVICE_STATE,
       GET_SIGNAL_STRENGTH,
-      IS_NETWORK_ROAMING -> ActionType.GET
+      IS_NETWORK_ROAMING,
+      UPDATE_MESSAGE_STATUS -> ActionType.GET
       REQUEST_SMS_PERMISSIONS,
       REQUEST_PHONE_PERMISSIONS,
       REQUEST_PHONE_AND_SMS_PERMISSIONS -> ActionType.PERMISSION
+      UPDATE_MESSAGE_STATUS -> ActionType.UPDATE
       OPEN_DIALER,
       DIAL_PHONE_NUMBER -> ActionType.CALL
     }
@@ -83,7 +86,7 @@ enum class SmsAction(private val methodName: String) {
 }
 
 enum class ActionType {
-  GET_SMS, SEND_SMS, BACKGROUND, GET, PERMISSION, CALL
+  GET_SMS, SEND_SMS, BACKGROUND, GET, PERMISSION, CALL, UPDATE
 }
 
 enum class ContentUri(val uri: Uri) {

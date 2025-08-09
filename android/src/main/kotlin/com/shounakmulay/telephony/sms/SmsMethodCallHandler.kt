@@ -127,6 +127,7 @@ class SmsMethodCallHandler(
         handleMethod(action, SMS_BACKGROUND_REQUEST_CODE)
       }
       ActionType.GET -> handleMethod(action, GET_STATUS_REQUEST_CODE)
+      ActionType.UPDATE -> handleMethod(action, GET_STATUS_REQUEST_CODE)
       ActionType.PERMISSION -> handleMethod(action, PERMISSION_REQUEST_CODE)
       ActionType.CALL -> {
         if (call.hasArgument(PHONE_NUMBER)) {
@@ -160,6 +161,7 @@ class SmsMethodCallHandler(
         ActionType.SEND_SMS -> handleSendSmsActions(smsAction)
         ActionType.BACKGROUND -> handleBackgroundActions(smsAction)
         ActionType.GET -> handleGetActions(smsAction)
+        ActionType.UPDATE -> handleUpdateActions(smsAction)
         ActionType.PERMISSION -> result.success(true)
         ActionType.CALL -> handleCallActions(smsAction)
       }
@@ -237,6 +239,16 @@ class SmsMethodCallHandler(
         SmsAction.GET_SIM_OPERATOR_NAME -> getSimOperatorName()
         SmsAction.GET_SIM_STATE -> getSimState()
         SmsAction.IS_NETWORK_ROAMING -> isNetworkRoaming()
+        SmsAction.UPDATE_MESSAGE_STATUS -> {
+          val messageId = call.argument<Int>(Constants.MESSAGE_ID) ?: -1
+          val newStatus = call.argument<Int>(Constants.NEW_STATUS) ?: 0
+          if (messageId != -1) {
+            updateMessageStatus(messageId, newStatus)
+          } else {
+            result.error("INVALID_MESSAGE_ID", "Message ID cannot be null or invalid", null)
+            return
+          }
+        }
         SmsAction.GET_SIGNAL_STRENGTH -> {
           if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             getSignalStrength()
@@ -247,7 +259,7 @@ class SmsMethodCallHandler(
           }
         }
         SmsAction.GET_SERVICE_STATE -> {
-          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+          if (Build.VERSION_CODES.O) {
             getServiceState()
                 ?: result.error("SERVICE_STATE_NULL", "Error getting service state", null)
           } else {
@@ -256,7 +268,9 @@ class SmsMethodCallHandler(
         }
         else -> throw IllegalArgumentException()
       }
-      result.success(value)
+      if (smsAction != SmsAction.UPDATE_MESSAGE_STATUS) {
+        result.success(value)
+      }
     }
   }
 
@@ -265,6 +279,23 @@ class SmsMethodCallHandler(
     when (smsAction) {
       SmsAction.OPEN_DIALER -> smsController.openDialer(phoneNumber)
       SmsAction.DIAL_PHONE_NUMBER -> smsController.dialPhoneNumber(phoneNumber)
+      else -> throw IllegalArgumentException()
+    }
+  }
+
+  @SuppressLint("MissingPermission")
+  private fun handleUpdateActions(smsAction: SmsAction) {
+    when (smsAction) {
+      SmsAction.UPDATE_MESSAGE_STATUS -> {
+        val messageId = call.argument<Int>(Constants.MESSAGE_ID) ?: -1
+        val newStatus = call.argument<Int>(Constants.NEW_STATUS) ?: 0
+        if (messageId != -1) {
+          val success = smsController.updateMessageStatus(messageId, newStatus)
+          result.success(success)
+        } else {
+          result.error("INVALID_MESSAGE_ID", "Message ID cannot be null or invalid", null)
+        }
+      }
       else -> throw IllegalArgumentException()
     }
   }
@@ -296,6 +327,7 @@ class SmsMethodCallHandler(
       SmsAction.SEND_SMS,
       SmsAction.SEND_MULTIPART_SMS,
       SmsAction.SEND_SMS_INTENT,
+      SmsAction.UPDATE_MESSAGE_STATUS,
       SmsAction.START_BACKGROUND_SERVICE,
       SmsAction.BACKGROUND_SERVICE_INITIALIZED,
       SmsAction.DISABLE_BACKGROUND_SERVICE,
