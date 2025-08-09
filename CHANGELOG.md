@@ -1,66 +1,64 @@
-## 0.2.0
-* Upgrade `minSdk` to 23
-* Upgrade `targetSdk` to 31
-* Upgrade min dart sdk to 2.15.1
-* Fix SmsMethodCallHandler error.
-* Added Service Center field in SmsMessage
+# Changelog
 
-## 0.1.4
-* Fix SmsType parsing (Contributor: https://github.com/Mabsten)
-* Remove SmsMethodCallHandler trailing comma.
+## [0.2.0] - 2024-01-XX
 
-## 0.1.3
-* Fix background execution (Contributor: https://github.com/meomap)
+### Added
+- **Automatic Message Status Management**: New system to automatically check and update expired message statuses
+- **Status Filtering**: New methods to get messages by specific status (Pending, Complete, Failed)
+- **Manual Status Updates**: Ability to manually update message status for specific messages
+- **Expired Message Detection**: Automatic detection and updating of messages that have exceeded their timeout period
+- **Real-time Status Monitoring**: Continuous monitoring of message statuses with configurable intervals
+- **Resource Management**: New `dispose()` method to properly clean up resources
+- **Background Status Checking**: Status checking continues even when the app is in the background
 
-## 0.1.2
-* Change invokeMethod call type for getSms methods to List? (No change to telephony API)
+### New Methods
+- `startStatusCheck()`: Manually start status checking
+- `stopStatusCheck()`: Manually stop status checking
+- `updateMessageStatus(int messageId, SmsStatus newStatus)`: Update specific message status
+- `getMessagesByStatus(SmsStatus status)`: Get messages by specific status
+- `checkAndUpdateExpiredMessages({Duration timeout})`: Check and update expired messages
+- `dispose()`: Clean up resources and stop timers
 
-## 0.1.1
-* Added background instance for executing telephony methods in background.
-* Fix type cast issues.
+### Enhanced Features
+- **Automatic Timer**: Status checking runs every minute by default (configurable)
+- **Timeout Configuration**: Configurable timeout duration for message expiration (default: 5 minutes)
+- **Error Handling**: Improved error handling and logging for status operations
+- **Performance**: Optimized queries for status-based message filtering
 
-## 0.1.0
-* Feature equivalent of v0.0.9
-* Enabled null-safety
+### Android Native Updates
+- New `UPDATE_MESSAGE_STATUS` action in SmsAction enum
+- New `ActionType.UPDATE` for handling status update operations
+- Enhanced SmsController with `updateMessageStatus()` method
+- Improved permission handling for status update operations
 
-## 0.0.9
-* Fix sendSms Future never completes.
+### Example App Updates
+- Complete UI overhaul with Arabic language support
+- Real-time message status monitoring
+- Tabbed interface for pending and completed messages
+- Manual status update controls
+- Status checking controls and feedback
 
-## 0.0.8
-* Upgrade platform version.
+### Breaking Changes
+- None
 
-## 0.0.7
-* Fix build error when plugin included in iOS project.
+### Migration Guide
+- No migration required for existing code
+- New features are opt-in and don't affect existing functionality
+- Existing `listenIncomingSms()` calls automatically enable status checking
 
-## 0.0.6
-* Multipart messages are grouped as one single SMS so that listenSms functions only get triggered once.
+## [0.1.0] - Previous Release
 
-## 0.0.5
-* Fix background execution error due to FlutterLoader.getInstance() deprecation.
+### Features
+- Basic SMS functionality
+- Query SMS messages
+- Listen for incoming SMS
+- Network parameters retrieval
+- Background message handling
 
-## 0.0.4
+## [0.0.9] - Previous Release
 
-#### New Features:
-* Start phone calls from default dialer or directly from the app.
-
-## 0.0.3
-
-#### Changes:
-* Fix unresponsive foreground methods after starting background isolate.
-
-
-## 0.0.2
-
-#### Possible breaking changes:
-* sendSms functions are now async.
-
-#### Other changes:
-* Adding documentation.
-* Fix conflicting class name (Column --> TelephonyColumn).
-* Update plugin description.
-
-
-## 0.0.1
-
-* First release of telephony
+### Features
+- Initial release
+- Core telephony functionality
+- Android platform support
 

@@ -56,6 +56,10 @@ class Telephony {
   late MessageHandler _onBackgroundMessages;
   late SmsSendStatusListener _statusListener;
 
+  // إضافة متغيرات للتحقق من حالة الرسائل
+  Timer? _statusCheckTimer;
+  static const Duration _statusCheckInterval = Duration(minutes: 1); // فحص كل دقيقة
+
   ///
   /// Gets a singleton instance of the [Telephony] class.
   ///
@@ -135,6 +139,132 @@ class Telephony {
       );
     } else {
       _foregroundChannel.invokeMethod('disableBackgroundService');
+    }
+
+    // بدء فحص حالة الرسائل تلقائياً
+    _startStatusCheckTimer();
+  }
+
+  /// بدء فحص حالة الرسائل تلقائياً
+  void _startStatusCheckTimer() {
+    _statusCheckTimer?.cancel();
+    _statusCheckTimer = Timer.periodic(_statusCheckInterval, (timer) {
+      _checkAndUpdateMessageStatus();
+    });
+  }
+
+  /// إيقاف فحص حالة الرسائل
+  void _stopStatusCheckTimer() {
+    _statusCheckTimer?.cancel();
+    _statusCheckTimer = null;
+  }
+
+  /// إيقاف جميع العمليات وإغلاق الموارد
+  void dispose() {
+    _stopStatusCheckTimer();
+  }
+
+  /// بدء فحص حالة الرسائل يدوياً
+  void startStatusCheck() {
+    _startStatusCheckTimer();
+  }
+
+  /// إيقاف فحص حالة الرسائل يدوياً
+  void stopStatusCheck() {
+    _stopStatusCheckTimer();
+  }
+
+  /// التحقق من حالة الرسائل وتحديثها
+  Future<void> _checkAndUpdateMessageStatus() async {
+    try {
+      // الحصول على جميع الرسائل بحالة PENDING
+      final pendingMessages = await getInboxSms(
+        columns: [SmsColumn.ID, SmsColumn.STATUS, SmsColumn.DATE, SmsColumn.DATE_SENT],
+        filter: SmsFilter.where(SmsColumn.STATUS).equals("32"), // STATUS_PENDING
+      );
+
+      final currentTime = DateTime.now().millisecondsSinceEpoch;
+      
+      for (final message in pendingMessages) {
+        // التحقق من انتهاء وقت التنفيذ (5 دقائق)
+        final messageTime = message.dateSent ?? message.date ?? 0;
+        final timeDifference = currentTime - messageTime;
+        const timeoutDuration = 5 * 60 * 1000; // 5 دقائق بالميلي ثانية
+
+        if (timeDifference > timeoutDuration) {
+          // تحديث حالة الرسالة إلى COMPLETE
+          await _updateMessageStatus(message.id!, SmsStatus.STATUS_COMPLETE);
+        }
+      }
+    } catch (e) {
+      debugPrint('Error checking message status: $e');
+    }
+  }
+
+  /// تحديث حالة رسالة محددة
+  Future<void> _updateMessageStatus(int messageId, SmsStatus newStatus) async {
+    try {
+      await _foregroundChannel.invokeMethod('updateMessageStatus', {
+        'messageId': messageId,
+        'newStatus': newStatus.index,
+      });
+    } catch (e) {
+      debugPrint('Error updating message status: $e');
+    }
+  }
+
+  /// تحديث حالة رسالة محددة من Flutter
+  Future<bool> updateMessageStatus(int messageId, SmsStatus newStatus) async {
+    try {
+      final result = await _foregroundChannel.invokeMethod<bool>('updateMessageStatus', {
+        'messageId': messageId,
+        'newStatus': newStatus.index,
+      });
+      return result ?? false;
+    } catch (e) {
+      debugPrint('Error updating message status: $e');
+      return false;
+    }
+  }
+
+  /// الحصول على الرسائل بحالة محددة
+  Future<List<SmsMessage>> getMessagesByStatus(SmsStatus status) async {
+    try {
+      final statusValue = status == SmsStatus.STATUS_PENDING ? "32" : 
+                         status == SmsStatus.STATUS_COMPLETE ? "0" :
+                         status == SmsStatus.STATUS_FAILED ? "64" : "-1";
+      
+      return await getInboxSms(
+        columns: [SmsColumn.ID, SmsColumn.ADDRESS, SmsColumn.BODY, SmsColumn.DATE, SmsColumn.STATUS],
+        filter: SmsFilter.where(SmsColumn.STATUS).equals(statusValue),
+      );
+    } catch (e) {
+      debugPrint('Error getting messages by status: $e');
+      return [];
+    }
+  }
+
+  /// فحص الرسائل المنتهية الصلاحية وتحديث حالتها
+  Future<int> checkAndUpdateExpiredMessages({Duration timeout = const Duration(minutes: 5)}) async {
+    try {
+      final pendingMessages = await getMessagesByStatus(SmsStatus.STATUS_PENDING);
+      final currentTime = DateTime.now().millisecondsSinceEpoch;
+      int updatedCount = 0;
+      
+      for (final message in pendingMessages) {
+        final messageTime = message.dateSent ?? message.date ?? 0;
+        final timeDifference = currentTime - messageTime;
+        
+        if (timeDifference > timeout.inMilliseconds) {
+          final success = await updateMessageStatus(message.id!, SmsStatus.STATUS_COMPLETE);
+          if (success) updatedCount++;
+        }
+      }
+      
+      return updatedCount;
+    } catch (e) {
+      debugPrint('Error checking expired messages: $e');
+      return 0;
     }
   }
 
